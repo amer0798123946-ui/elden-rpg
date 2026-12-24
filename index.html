@@ -327,6 +327,13 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
 .hm.l3{background:rgba(226,190,112,.78);border-color:#e3c27a}
 .hm.l4{background:linear-gradient(135deg,#fff3d1,#e3c27a);border-color:#fff3d1;box-shadow:0 0 8px rgba(241,216,153,.7)}
 .hm.shield{background:rgba(47,127,196,.55);border-color:#7fb3e0;box-shadow:0 0 8px rgba(47,127,196,.6)}
+.hm.idle{background:rgba(165,32,32,.55);border-color:#c94a3a;box-shadow:0 0 6px rgba(165,32,32,.6)}
+.money-box .food-fill{background:linear-gradient(180deg,#f1d899,#c8a45c 55%,#7a5a1e)}
+.money-box .food-fill.warn{background:linear-gradient(180deg,#f3b46a,#c9792c 55%,#6e3a10)}
+.money-box .food-fill.over{background:linear-gradient(180deg,#e85a46,#a52020 55%,#5c0f0f)}
+.money-box .food-row{border-right-color:var(--gold)}
+.money-reward{font-size:14px;color:var(--text-dim);margin:-6px 0 14px}
+.btn-zero{margin-top:10px;width:100%}
 .hm.today{outline:1px solid var(--gold-glow);outline-offset:1px}
 .heat-legend{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:12px;font-size:12px;color:var(--text-dim)}
 .heat-legend .hm{width:12px;height:12px}
@@ -559,6 +566,26 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
     <div id="foodList"></div>
   </div>
 
+  <div class="food-box money-box">
+    <div class="food-head">
+      <h3 class="food-title">💰 مصروف اليوم</h3>
+      <div class="food-status" id="moneyStatus"></div>
+    </div>
+    <div class="food-meter"><div class="food-fill" id="moneyFill"></div></div>
+    <div class="food-numbers">
+      <span><b id="moneyTotal">0</b> / <span id="moneyLimit">100</span> دج</span>
+      <span id="moneyLeft"></span>
+    </div>
+    <div class="money-reward" id="moneyReward"></div>
+    <div class="food-add">
+      <input type="text" id="moneyName" class="form-control" placeholder="على ماذا؟ (اختياري)">
+      <input type="number" id="moneyAmount" class="form-control" placeholder="المبلغ" min="1" inputmode="numeric">
+      <button class="btn" data-act="add-money">+ أضف</button>
+    </div>
+    <button class="btn btn-ghost btn-zero" id="moneyZeroBtn" data-act="money-zero">🪙 لم أصرف شيئاً اليوم</button>
+    <div id="moneyList"></div>
+  </div>
+
   <div class="stats-header">
     <div class="health-box">
       <div class="health-text">HP: <span id="healthVal">1000</span> / 1000</div>
@@ -581,6 +608,7 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
     <div class="heat-legend">
       <span>أقل</span><i class="hm"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>يوم كامل</span>
       <i class="hm shield" style="margin-right:12px"></i><span>محمي بدرع</span>
+      <i class="hm idle" style="margin-right:12px"></i><span>يوم خامل</span>
     </div>
   </div>
 </section>
@@ -618,6 +646,18 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
     </div>
     <p class="hint" style="margin-top:0;margin-bottom:12px">تجاوز الحد الأقصى يخصم 100 رونة فوراً. الالتزام به حتى نهاية اليوم يمنحك +100 رونة و+100 صحة. ضع حداً أدنى حتى لا تُكافأ على الأكل القليل جداً (اتركه 0 لتعطيله).</p>
     <button class="btn btn-wide btn-green" style="margin-top:0" data-act="save-food-settings">حفظ إعدادات السعرات</button>
+  </div>
+
+  <h2 class="section-title">💰 حد المصروف اليومي</h2>
+  <div class="form-box">
+    <div class="form-group"><label for="moneyLimitInput">الحد اليومي (دينار)</label><input type="number" id="moneyLimitInput" class="form-control" min="1" inputmode="numeric"></div>
+    <p class="hint" style="margin-top:0;margin-bottom:12px">إن لم يتجاوز مصروفك هذا الحد حتى نهاية اليوم تحصل على +50 نقطة ثروة و+50 رونة. إن تجاوزته فلا مكافأة ولا عقوبة. يجب أن تسجّل مصروفك (أو تضغط «لم أصرف شيئاً») حتى يُحتسب اليوم.</p>
+    <button class="btn btn-wide" style="margin-top:0" data-act="save-money-settings">حفظ حد المصروف</button>
+  </div>
+
+  <h2 class="section-title" style="color:var(--blood-glow)">💤 عقوبة يوم الخمول</h2>
+  <div class="form-box">
+    <p style="font-size:16px;line-height:1.8">إن مرّ يوم كامل دون أي نشاط (مهمة يومية، فعل إيجابي، جلسة جيم، تسجيل طعام أو مصروف) تفقد <b>كل طاقتك</b> عند فتح التطبيق في اليوم التالي، وتُفرض عليك عقوبة عشوائية من قائمة العقوبات. تسجيل الأفعال السيئة وحدها لا يُعد نشاطاً، والأيام المحمية بدرع الراحة مستثناة.</p>
   </div>
 
   <h2 class="section-title">📲 تثبيت التطبيق على هاتفك</h2>
@@ -856,6 +896,8 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
 const STORAGE_KEY  = 'rpgData_v37';            // نفس المفتاح القديم: بياناتك الحالية تُحمَّل كما هي
 const AUTOSAVE_KEY = 'rpgData_v37_autosave';
 const MAX_HP = 1000, LEVEL_HEAL = 100, UNDO_LIMIT = 20;
+/** الصحة بعد الإحياء من الموت (كانت 1000؛ خُفضت كي لا يصبح الموت «شفاءً كاملاً») */
+const REVIVE_HP = 300;
 const MAX_SHIELDS = 2, SHIELD_PRICE = 800, DEFAULT_REWARD_COST = 500;
 const ALL_DONE_BONUS = 100, WEEKLY_RUNES = 300, STREAK7_RUNES = 300;
 
@@ -917,6 +959,7 @@ const defaultData = () => ({
   health: MAX_HP, globalLevel: 0, streak: 0, lastStreakDate: null,
   runes: 0, lifetimeRunes: 0, shields: 0, bestStreak: 0, history: {},
   food: { limit: 2500, min: 0, day: dayKey(), penalty: 0, entries: [], favorites: [] },
+  money: { limit: 100, day: dayKey(), entries: [] },
   gym: defaultGym(),
   lastPlayedDate: dayKey(), completedDailyQuests: [], activityLog: [], weeklyChallenge: null,
   dailyQuests: [
@@ -994,6 +1037,12 @@ function normalize(raw) {
     penalty: Math.max(0, +fd.penalty || 0),
     entries: Array.isArray(fd.entries) ? fd.entries : [],
     favorites: Array.isArray(fd.favorites) ? fd.favorites : []
+  };
+  const md = d.money && typeof d.money === 'object' ? d.money : {};
+  d.money = {
+    limit: +md.limit > 0 ? +md.limit : 100,
+    day: md.day || dayKey(),
+    entries: Array.isArray(md.entries) ? md.entries : []
   };
   const g = d.gym && typeof d.gym === 'object' ? d.gym : defaultGym();
   g.sessions = Array.isArray(g.sessions) && g.sessions.length ? g.sessions : defaultGym().sessions;
@@ -1204,7 +1253,7 @@ function checkDeath() {
 function revive() {
   $('deathModal').classList.remove('open');
   snapshot('استعادة بعد الموت');
-  data.health = MAX_HP;
+  data.health = REVIVE_HP;
   save();
 }
 
@@ -1220,6 +1269,20 @@ function earnRunes(n) {
   todayHist().runes += n;
 }
 function noteActivity() { todayHist().acts++; }
+const histAt = key => data.history[key] || (data.history[key] = { acts: 0, full: false, runes: 0 });
+
+/* ---------- عقوبة يوم الخمول ---------- */
+/** إن لم يُسجَّل أمس أي نشاط: تُصفَّر الطاقة ثم يُظهر checkDeath العقوبة. يُستدعى بعد تسوية الطعام والمصروف */
+function checkIdle() {
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const h = data.history[localDateKey(y)];
+  if (h && (h.acts > 0 || h.logged || h.shield)) return '';
+  histAt(localDateKey(y)).idle = true;
+  data.health = 0;
+  addToLog('💤 يوم خامل', 'فقدت كل طاقتك', 'bad', 'لم تسجّل أي نشاط في التطبيق أمس');
+  return '💤 لم تسجّل أي نشاط أمس، ففقدت كل طاقتك وتنتظرك عقوبة.\n\n';
+}
 
 /* ---------- يوم جديد وسلسلة الالتزام ---------- */
 function checkNewDay() {
@@ -1258,6 +1321,8 @@ function checkNewDay() {
     }
   }
   intro += settleFood();
+  intro += settleMoney();
+  intro += checkIdle();
   data.lastPlayedDate = today;
   data.completedDailyQuests = [];
   notify(`${intro}🔥 السلسلة: ${data.streak} يوم\n☀ مهام اليوم: ${data.dailyQuests.length}\n🛡️ دروع الراحة: ${data.shields}\n💠 الرونات: ${data.runes}`, 800, 'A NEW DAY');
@@ -1576,6 +1641,7 @@ function renderAll() {
   renderHeatmap();
   renderShop();
   renderFood();
+  renderMoney();
   renderGym();
   renderBody();
   renderActions();
@@ -1856,6 +1922,10 @@ const actions = {
     save();
   },
   'save-food-settings': saveFoodSettings,
+  'add-money': addMoney,
+  'money-zero': moneyZero,
+  'del-money': el => deleteMoney(el.dataset.id),
+  'save-money-settings': saveMoneySettings,
   'gym-tab': el => { gymTab = el.dataset.id; renderGym(); },
   'gym-week-prev': () => gymGoWeek(data.gym.week - 1),
   'gym-week-next': () => gymGoWeek(data.gym.week + 1),
@@ -2086,6 +2156,7 @@ function settleFood() {
     const key = localDateKey(new Date(f.day));
     const h = data.history[key] || (data.history[key] = { acts: 0, full: false, runes: 0 });
     h.kcal = total;
+    h.logged = true;
     if (!f.penalty && total <= f.limit && total >= f.min) {
       earnRunes(FOOD_REWARD_RUNES);
       data.health = Math.min(MAX_HP, data.health + FOOD_REWARD_HP);
@@ -2132,10 +2203,107 @@ function renderFood() {
   if (document.activeElement !== $('foodMinInput')) $('foodMinInput').value = f.min || '';
 }
 
+/* =====================================================
+   حساب المصروف اليومي
+   ===================================================== */
+const MONEY_REWARD_PTS = 50, MONEY_REWARD_RUNES = 50;
+const moneyTotal = () => data.money.entries.reduce((s, e) => s + e.amount, 0);
+
+function addMoneyEntry(name, amount) {
+  snapshot(`مصروف: ${name}`);
+  data.money.entries.push({ id: newId(), name, amount, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
+  todayHist().logged = true;
+  save();
+}
+
+function addMoney() {
+  const amount = parseInt($('moneyAmount').value, 10);
+  const name = $('moneyName').value.trim() || 'مصروف';
+  if (!(amount > 0) || amount > 10000000) return notice('أدخل مبلغاً صحيحاً.');
+  addMoneyEntry(name, amount);
+  $('moneyName').value = '';
+  $('moneyAmount').value = '';
+  $('moneyName').focus();
+}
+
+function moneyZero() {
+  if (data.money.entries.length) return toast('سجّلت مصروفاً اليوم بالفعل');
+  addMoneyEntry('لم أصرف شيئاً', 0);
+  toast('🪙 سُجّل يوم بلا مصروف');
+}
+
+function deleteMoney(id) {
+  snapshot('حذف مصروف');
+  data.money.entries = data.money.entries.filter(e => !sameId(e.id, id));
+  save();
+}
+
+function saveMoneySettings() {
+  const limit = parseInt($('moneyLimitInput').value, 10);
+  if (!(limit > 0)) return notice('أدخل حداً صحيحاً.');
+  snapshot('تعديل حد المصروف');
+  data.money.limit = limit;
+  save();
+  toast('✅ حُفظ حد المصروف');
+}
+
+/** يُنفَّذ عند بدء يوم جديد: يكافئ عدم تجاوز حد مصروف آخر يوم مُسجَّل */
+function settleMoney() {
+  const m = data.money, today = dayKey();
+  if (m.day === today) return '';
+  let text = '';
+  if (m.entries.length) {
+    const total = moneyTotal();
+    const h = histAt(localDateKey(new Date(m.day)));
+    h.spent = total;
+    h.logged = true;
+    if (total <= m.limit) {
+      earnRunes(MONEY_REWARD_RUNES);
+      gainPoints('wealth', MONEY_REWARD_PTS);
+      addToLog('💰 التزمت بحد المصروف', `+${MONEY_REWARD_PTS} الثروة | +${MONEY_REWARD_RUNES} رونة`, 'achievement', `مصروف أمس ${total} من ${m.limit} دج`);
+      text = `💰 صرفت أمس ${total} دج ضمن حدك (${m.limit}): +${MONEY_REWARD_PTS} ثروة و+${MONEY_REWARD_RUNES} رونة.\n\n`;
+    } else {
+      addToLog('💸 تجاوزت حد المصروف', 'بلا مكافأة', 'normal', `مصروف أمس ${total} من ${m.limit} دج`);
+      text = `💸 صرفت أمس ${total} دج، أكثر من حدك (${m.limit}). لا مكافأة هذه المرة.\n\n`;
+    }
+  }
+  m.entries = [];
+  m.day = today;
+  return text;
+}
+
+function renderMoney() {
+  const m = data.money, total = moneyTotal();
+  $('moneyTotal').textContent = total;
+  $('moneyLimit').textContent = m.limit;
+  const pct = Math.min(100, (total / m.limit) * 100);
+  $('moneyFill').style.width = `${pct}%`;
+  $('moneyFill').className = 'food-fill' + (total > m.limit ? ' over' : pct >= 80 ? ' warn' : '');
+  $('moneyLeft').textContent = total > m.limit ? `تجاوزت بـ ${total - m.limit} دج` : `المتبقي: ${m.limit - total} دج`;
+  let state = '', status = 'سجّل مصروفك ليُحتسب اليوم';
+  if (total > m.limit) { state = 'over'; status = '⚠️ تجاوزت الحد'; }
+  else if (m.entries.length) { state = 'ok'; status = '✅ ضمن الحد'; }
+  $('moneyStatus').textContent = status;
+  $('moneyStatus').dataset.state = state;
+  $('moneyReward').textContent = total > m.limit
+    ? 'لا مكافأة اليوم، ولا عقوبة.'
+    : `ابقَ ضمن الحد حتى نهاية اليوم لتحصل على +${MONEY_REWARD_PTS} ثروة و+${MONEY_REWARD_RUNES} رونة.`;
+  $('moneyZeroBtn').hidden = m.entries.length > 0;
+  $('moneyList').innerHTML = [...m.entries].reverse().map(e => `
+    <div class="food-row">
+      <div><span>${esc(e.name)}</span><small>${esc(e.time || '')}</small></div>
+      <div class="row-btns"><span class="kc">${e.amount} دج</span>
+        <button class="btn-del" data-act="del-money" data-id="${e.id}" aria-label="حذف">×</button></div>
+    </div>`).join('');
+  if (document.activeElement !== $('moneyLimitInput')) $('moneyLimitInput').value = m.limit;
+}
+
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'foodKcal') { e.preventDefault(); addFood(); }
   else if (e.target.id === 'foodName') { e.preventDefault(); $('foodKcal').focus(); }
+  else if (e.target.id === 'moneyAmount') { e.preventDefault(); addMoney(); }
+  else if (e.target.id === 'moneyName') { e.preventDefault(); $('moneyAmount').focus(); }
 });
 // إذا بقي التطبيق مفتوحاً أو في الخلفية بعد منتصف الليل
 document.addEventListener('visibilitychange', () => {
@@ -2491,8 +2659,8 @@ function renderHeatmap() {
     if (d > today) { html += '<i class="hm none"></i>'; continue; }
     const h = data.history[localDateKey(d)];
     const label = `${d.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' })}: ` +
-      (h && h.shield ? 'محمي بدرع' : h ? `${h.acts} نشاط${h.full ? ' · يوم كامل' : ''}` : 'لا نشاط');
-    html += `<i class="hm l${histLevel(h)}${h && h.shield ? ' shield' : ''}${d.getTime() === today.getTime() ? ' today' : ''}" title="${label}"></i>`;
+      (h && h.shield ? 'محمي بدرع' : h && h.idle ? 'يوم خامل (عقوبة)' : h ? `${h.acts} نشاط${h.full ? ' · يوم كامل' : ''}${h.spent != null ? ` · ${h.spent} دج` : ''}` : 'لا نشاط');
+    html += `<i class="hm l${histLevel(h)}${h && h.shield ? ' shield' : ''}${h && h.idle ? ' idle' : ''}${d.getTime() === today.getTime() ? ' today' : ''}" title="${label}"></i>`;
   }
   $('heatmap').innerHTML = html;
   const days = Object.values(data.history);
