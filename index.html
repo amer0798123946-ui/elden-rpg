@@ -507,6 +507,18 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
   .nav-btn::before{font-size:18px}
   .gym-wbox{flex-basis:100px}
 }
+
+/* ---------- v7: المزامنة ---------- */
+.modal.sticky{z-index:1200}
+.veil{position:fixed;inset:0;z-index:900;display:grid;place-items:center;background:rgba(7,6,10,.88);font-size:20px;color:var(--gold-glow);text-align:center;padding:20px}
+.sync-p{font-size:17px;line-height:1.8;margin-bottom:10px}
+.sync-steps{margin:0 22px 18px 0;line-height:1.9;font-size:16px}
+.sync-steps li{margin-bottom:6px}
+.sync-steps a{color:var(--gold-glow)}
+.sync-steps bdi,#syncRepoName{font-family:ui-monospace,Consolas,monospace;font-size:.86em;color:#f0e6cc}
+.pick{white-space:normal;display:block;line-height:1.6}
+.pick span{display:block;font-size:14px;opacity:.85}
+
 </style>
 </head>
 <body>
@@ -515,8 +527,10 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
 <div class="top-bar">
   <button class="top-btn" id="audioBtn" data-act="toggle-audio">🔇 اضغط لتفعيل الصوت</button>
   <button class="top-btn undo" id="undoBtn" data-act="undo">↩️ تراجع</button>
+  <button class="top-btn" id="syncBtn" data-act="sync-now" hidden>☁️</button>
   <button class="top-btn" id="installBtn" data-act="install" hidden>📲 تثبيت</button>
 </div>
+<div class="veil" id="syncVeil" hidden><div>جارٍ جلب آخر نسخة من بياناتك…</div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <!-- المقام -->
@@ -627,6 +641,31 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
 
 <!-- العهد -->
 <section id="page3" class="page">
+  <h2 class="section-title">☁️ المزامنة بين أجهزتك</h2>
+  <div class="form-box">
+    <div id="syncOff">
+      <p class="sync-p">تُحفظ بياناتك في مستودع GitHub خاص بك، فيرى الهاتف والحاسوب النسخة نفسها.</p>
+      <ol class="sync-steps">
+        <li><a href="https://github.com/new" target="_blank" rel="noopener">أنشئ مستودعاً جديداً</a> باسم <bdi>elden-save</bdi> واختر <bdi>Private</bdi>.</li>
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">أنشئ مفتاحاً</a>: <bdi>Only select repositories</bdi> ← <bdi>elden-save</bdi>، ثم الصلاحية <bdi>Contents: Read and write</bdi>.</li>
+        <li>الصق المفتاح هنا، وكرر هذه الخطوة على الجهاز الآخر.</li>
+      </ol>
+      <div class="form-group"><label for="syncRepo">المستودع</label><input type="text" id="syncRepo" class="form-control" dir="ltr" placeholder="username/elden-save" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="form-group"><label for="syncToken">المفتاح</label><input type="password" id="syncToken" class="form-control" dir="ltr" placeholder="github_pat_…" autocomplete="off"></div>
+      <button class="btn btn-wide" style="margin-top:0" id="syncLinkBtn" data-act="sync-link">اربط هذا الجهاز</button>
+      <p class="hint">يُحفظ المفتاح في هذا المتصفح فقط، ولا يدخل في بياناتك المُصدَّرة أو المرفوعة. لا ترسله لأحد.</p>
+    </div>
+    <div id="syncOn" hidden>
+      <p class="sync-p">مرتبط بـ <bdi id="syncRepoName"></bdi></p>
+      <p class="hint" id="syncInfo" style="margin:0 0 14px"></p>
+      <div class="form-row">
+        <button class="btn" style="flex:1" data-act="sync-now">زامن الآن</button>
+        <button class="btn btn-ghost" style="flex:1" data-act="sync-unlink">افصل هذا الجهاز</button>
+      </div>
+    </div>
+    <button class="btn btn-wide btn-ghost" id="syncRestoreBtn" data-act="sync-restore" hidden>استعد النسخة التي استُبدلت</button>
+  </div>
+
   <h2 class="section-title" style="color:var(--blue)">💾 النسخ الاحتياطي والاستعادة</h2>
   <div class="form-box" style="border-color:var(--blue)">
     <p style="margin-bottom:15px;font-size:15px">احفظ نسخة من بياناتك لاستعادتها إذا مُسح المتصفح أو تغيّر الجهاز.</p>
@@ -874,6 +913,17 @@ body{padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:calc(112px
     <input type="hidden" id="editBadId">
     <button class="btn btn-wide" style="background:var(--orange);border-color:var(--orange);color:#000;font-weight:bold" data-act="save-edit-bad">حفظ التعديلات</button>
     <button class="btn btn-wide btn-ghost" data-act="close-modal" data-modal="editBadModal">إلغاء</button>
+  </div>
+</div>
+
+<!-- تعارض المزامنة -->
+<div class="modal sticky" id="conflictModal">
+  <div class="modal-content">
+    <h2>أي نسخة تريد؟</h2>
+    <p>نسخة هذا الجهاز تختلف عن النسخة المحفوظة على GitHub. اختر الصحيحة لتُستعمل على كل أجهزتك.</p>
+    <button class="btn btn-wide pick" data-act="sync-pick" data-pick="cloud"><b>نسخة GitHub</b><span id="cfCloud"></span></button>
+    <button class="btn btn-wide pick" data-act="sync-pick" data-pick="local"><b>نسخة هذا الجهاز</b><span id="cfLocal"></span></button>
+    <p class="hint" style="font-size:14px;margin:14px 0 0">تبقى النسخة الأخرى محفوظة على هذا الجهاز، ويمكنك استعادتها من صفحة «العهد».</p>
   </div>
 </div>
 
@@ -1179,7 +1229,7 @@ function undo() {
    ===================================================== */
 let autoSaveTimer;
 function persist() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); syncTouch(); return true; }
   catch (e) { console.warn('save failed', e); return false; }
 }
 function autoSaveBackup() {
@@ -1285,7 +1335,7 @@ function checkIdle() {
 }
 
 /* ---------- يوم جديد وسلسلة الالتزام ---------- */
-function checkNewDay() {
+function checkNewDay(skipIdle = false) {
   const today = dayKey();
   if (data.lastPlayedDate === today) return;
 
@@ -1322,7 +1372,7 @@ function checkNewDay() {
   }
   intro += settleFood();
   intro += settleMoney();
-  intro += checkIdle();
+  if (!skipIdle) intro += checkIdle();   // تُؤجَّل حين يتعذر جلب نسخة الجهاز الآخر
   data.lastPlayedDate = today;
   data.completedDailyQuests = [];
   notify(`${intro}🔥 السلسلة: ${data.streak} يوم\n☀ مهام اليوم: ${data.dailyQuests.length}\n🛡️ دروع الراحة: ${data.shields}\n💠 الرونات: ${data.runes}`, 800, 'A NEW DAY');
@@ -1953,6 +2003,12 @@ const actions = {
     save();
   },
 
+  'sync-link': syncLink,
+  'sync-now': syncManual,
+  'sync-unlink': syncUnlink,
+  'sync-restore': syncRestore,
+  'sync-pick': el => { if (conflictResolve) conflictResolve(el.dataset.pick); },
+
   'export': exportData,
   'import': () => $('importFile').click()
 };
@@ -1993,7 +2049,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') {
     if ($('noticeModal').classList.contains('open')) actions['close-notice']();
-    else document.querySelectorAll('.modal.open:not(.death)').forEach(m => m.classList.remove('open'));
+    else document.querySelectorAll('.modal.open:not(.death):not(.sticky)').forEach(m => m.classList.remove('open'));
   }
 });
 
@@ -2305,10 +2361,213 @@ document.addEventListener('keydown', e => {
   else if (e.target.id === 'moneyAmount') { e.preventDefault(); addMoney(); }
   else if (e.target.id === 'moneyName') { e.preventDefault(); $('moneyAmount').focus(); }
 });
-// إذا بقي التطبيق مفتوحاً أو في الخلفية بعد منتصف الليل
+/* =====================================================
+   المزامنة بين الأجهزة عبر مستودع GitHub خاص
+   ===================================================== */
+const SYNC_KEY = 'rpgSync_v1', SYNC_LOSER_KEY = 'rpgData_v37_replaced', SYNC_FILE = 'save.json';
+let sync = null;               // { repo, token, sha, hash, localAt, syncedAt }
+try { sync = JSON.parse(localStorage.getItem(SYNC_KEY)); } catch (e) {}
+let syncState = 'idle', syncError = '', syncTimer, conflictResolve = null;
+let syncChain = Promise.resolve();
+
+const saveSync = () => { try { sync ? localStorage.setItem(SYNC_KEY, JSON.stringify(sync)) : localStorage.removeItem(SYNC_KEY); } catch (e) {} };
+const deviceName = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'الهاتف' : 'الحاسوب';
+function hashOf(str) {
+  let a = 5381, b = 52711;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; }
+  return `${str.length}.${a >>> 0}.${b >>> 0}`;
+}
+const dataHash = () => hashOf(JSON.stringify(data));
+const toB64 = str => { const u = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const fromB64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+class SyncError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+
+async function gh(path, opts = {}, conn = sync) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  let r;
+  try {
+    r = await fetch(`https://api.github.com/repos/${conn.repo}${path}`, {
+      ...opts, cache: 'no-store', signal: ctl.signal,
+      headers: { Authorization: `Bearer ${conn.token}`, Accept: 'application/vnd.github+json' }
+    });
+  } catch (e) { throw new SyncError('offline', 'تعذر الاتصال بـ GitHub. ستُعاد المحاولة تلقائياً.'); }
+  finally { clearTimeout(timer); }
+  if (r.status === 401) throw new SyncError('auth', 'المفتاح غير صحيح أو انتهت صلاحيته. افصل الجهاز ثم اربطه بمفتاح جديد.');
+  if (r.status === 403) throw new SyncError('auth', 'رفض GitHub الطلب. تأكد أن للمفتاح صلاحية Contents: Read and write.');
+  return r;
+}
+
+async function fetchRemote() {
+  const r = await gh(`/contents/${SYNC_FILE}?t=${Date.now()}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new SyncError('http', `خطأ من GitHub (${r.status}).`);
+  const j = await r.json();
+  try {
+    const box = JSON.parse(fromB64(j.content));
+    if (!box.data || !box.data.attributes) throw 0;
+    return { sha: j.sha, ...box };
+  } catch (e) { throw new SyncError('file', 'ملف الحفظ على GitHub غير مقروء، فلم يُغيَّر شيء.'); }
+}
+
+async function pushData(sha, keepalive = false) {
+  const str = JSON.stringify(data);
+  const body = JSON.stringify({
+    message: `save from ${deviceName()}`, ...(sha ? { sha } : {}),
+    content: toB64(JSON.stringify({ savedAt: Date.now(), device: deviceName(), data }))
+  });
+  const r = await gh(`/contents/${SYNC_FILE}`, { method: 'PUT', body, keepalive: keepalive && body.length < 60000 });
+  if (r.status === 409 || r.status === 422) throw new SyncError('race', 'تغيّرت النسخة أثناء الرفع.');
+  if (r.status === 404) throw new SyncError('auth', 'لا يمكن الكتابة في المستودع. تأكد من اسمه ومن صلاحية Contents: Read and write.');
+  if (!r.ok) throw new SyncError('http', `خطأ من GitHub (${r.status}).`);
+  markSynced((await r.json()).content.sha, hashOf(str));
+}
+function markSynced(sha, hash) {
+  if (!sync) return;
+  Object.assign(sync, { sha, hash, syncedAt: Date.now() });
+  saveSync();
+}
+
+function keepLoser(d) { try { localStorage.setItem(SYNC_LOSER_KEY, JSON.stringify(d)); } catch (e) {} }
+
+/** يستبدل بيانات هذا الجهاز بالنسخة القادمة من GitHub */
+function adopt(remote) {
+  data = normalize(remote.data);
+  undoStack.length = 0;          // التراجع إلى ما قبل المزامنة يمحو عمل الجهاز الآخر
+  renderAll();
+  renderUndoButton();
+  if (data.health > 0) closeModal('deathModal');
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  markSynced(remote.sha, dataHash());
+}
+
+function askConflict(remote) {
+  const when = t => t ? new Date(t).toLocaleString('ar-u-nu-latn', { weekday: 'long', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'long' }) : 'وقت غير معروف';
+  const line = (d, t, dev) => `${dev ? dev + '، ' : ''}${when(t)} · المستوى ${Object.values(d.attributes).reduce((s, a) => s + (a.level || 0), 0)} · ${d.runes || 0} رونة`;
+  $('cfCloud').textContent = line(remote.data, remote.savedAt, remote.device);
+  $('cfLocal').textContent = line(data, sync.localAt, '');
+  $('syncVeil').hidden = true;
+  openModal('conflictModal');
+  return new Promise(res => { conflictResolve = pick => { conflictResolve = null; closeModal('conflictModal'); res(pick); }; });
+}
+
+async function syncOnce(retry = true) {
+  const remote = await fetchRemote();
+  if (!sync) return;
+  const h = dataHash();
+  if (!remote) return pushData(null);
+  if (remote.sha === sync.sha) { if (h !== sync.hash) await pushOrRetry(remote.sha, retry); return; }
+  if (hashOf(JSON.stringify(normalize(clone(remote.data)))) === h) return markSynced(remote.sha, h);
+  if (sync.sha && h === sync.hash) return adopt(remote);          // لا تغيير هنا: خذ الأحدث
+  const pick = await askConflict(remote);
+  if (pick === 'cloud') { keepLoser(data); adopt(remote); }
+  else { keepLoser(remote.data); await pushOrRetry(remote.sha, retry); }
+}
+async function pushOrRetry(sha, retry) {
+  try { await pushData(sha); }
+  catch (e) { if (e.code === 'race' && retry) return syncOnce(false); throw e; }
+}
+
+/** يعيد true عند النجاح. الطلبات متسلسلة كي لا يتسابق رفعان */
+function runSync(job = syncOnce) {
+  if (!sync) return Promise.resolve(true);
+  clearTimeout(syncTimer);
+  return syncChain = syncChain.then(async () => {
+    if (!sync) return true;
+    syncState = 'busy'; renderSync();
+    try { await job(); syncState = 'ok'; syncError = ''; }
+    catch (e) { console.warn('sync', e); syncState = 'error'; syncError = e instanceof SyncError ? e.message : 'خطأ غير متوقع في المزامنة.'; }
+    renderSync();
+    return syncState === 'ok';
+  });
+}
+
+/** يُستدعى بعد كل حفظ محلي */
+function syncTouch() {
+  if (!sync) return;
+  const h = dataHash();
+  if (h === sync.hash) return;
+  if (h !== sync.curHash) { sync.curHash = h; sync.localAt = Date.now(); saveSync(); }
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => runSync(), 4000);
+}
+
+async function syncLink() {
+  const repo = $('syncRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/+$/g, '');
+  const token = $('syncToken').value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return notice('اكتب المستودع بهذا الشكل: username/elden-save');
+  if (!token) return notice('الصق المفتاح أولاً.');
+  const btn = $('syncLinkBtn');
+  btn.disabled = true;
+  try {
+    const r = await gh('', {}, { repo, token });
+    if (r.status === 404) throw new SyncError('repo', 'لم أجد المستودع. تأكد من اسمه وأن المفتاح مسموح له بالوصول إليه.');
+    if (!r.ok) throw new SyncError('http', `خطأ من GitHub (${r.status}).`);
+    if (!(await r.json()).private) throw new SyncError('public', 'هذا المستودع عام، وسيرى أي شخص سجلك. اجعله Private ثم أعد المحاولة.');
+    sync = { repo, token, sha: null, hash: null, localAt: Date.now() };
+    saveSync();
+    $('syncToken').value = '';
+    if (await runSync()) toast('☁️ تم ربط هذا الجهاز');
+    else { const msg = syncError; sync = null; saveSync(); notice(msg); }
+  } catch (e) { notice(e.message); }
+  btn.disabled = false;
+  renderSync();
+}
+async function syncManual() {
+  if (await runSync()) toast('☁️ بياناتك متزامنة'); else notice(syncError);
+}
+function syncUnlink() {
+  if (!confirm('فصل هذا الجهاز؟ تبقى بياناتك هنا وعلى GitHub، لكن تتوقف المزامنة.')) return;
+  clearTimeout(syncTimer);
+  sync = null;
+  saveSync();
+  renderSync();
+}
+function syncRestore() {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(SYNC_LOSER_KEY)); } catch (e) {}
+  if (!old || !confirm('استبدال بياناتك الحالية بالنسخة التي استُبدلت سابقاً؟ ستصبح هي النسخة على كل أجهزتك.')) return;
+  const cur = data;
+  data = normalize(old);
+  undoStack.length = 0;
+  keepLoser(cur);
+  save();
+  renderUndoButton();
+  toast('تمت الاستعادة');
+}
+
+function renderSync() {
+  const on = !!sync, btn = $('syncBtn');
+  $('syncOff').hidden = on;
+  $('syncOn').hidden = !on;
+  btn.hidden = !on;
+  try { $('syncRestoreBtn').hidden = !localStorage.getItem(SYNC_LOSER_KEY); } catch (e) {}
+  if (!on) return;
+  btn.textContent = { busy: '☁️ …', error: '☁️ ⚠️', ok: '☁️ ✓', idle: '☁️' }[syncState];
+  btn.setAttribute('aria-label', 'المزامنة');
+  $('syncRepoName').textContent = sync.repo;
+  $('syncInfo').textContent = syncState === 'error' ? syncError
+    : sync.syncedAt ? `آخر مزامنة: ${new Date(sync.syncedAt).toLocaleString('ar-u-nu-latn', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : '';
+}
+
+/** بداية التشغيل أو العودة إلى التطبيق: اجلب نسخة الجهاز الآخر أولاً ثم احسب اليوم الجديد */
+async function startDay(boot = false) {
+  if (boot) { renderAll(); $('syncVeil').hidden = !sync; }
+  const ok = await runSync();
+  $('syncVeil').hidden = true;
+  if (!boot && data.lastPlayedDate === dayKey()) return;
+  checkNewDay(!ok);
+  initWeeklyChallenge();
+  if (boot) { persist(); renderAll(); } else save();
+}
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && data.lastPlayedDate !== dayKey()) { checkNewDay(); initWeeklyChallenge(); save(); }
+  if (document.hidden) {
+    // ارفع فوراً قبل أن يوقف الهاتف الصفحة
+    if (sync && sync.sha && dataHash() !== sync.hash) runSync(() => pushData(sync.sha, true));
+  } else startDay();
 });
+window.addEventListener('online', () => runSync());
 
 /* =====================================================
    الجيم: متابعة الأوزان أسبوعياً
@@ -2709,11 +2968,9 @@ $('newQuestAttr2').value = 'none';
 drawErdtree($('erdtree'));
 startEmbers();
 renderFilterTabs();
-checkNewDay();
-initWeeklyChallenge();
-persist();
-renderAll();
+renderSync();
 renderUndoButton();
+startDay(true);
 </script>
 </body>
 </html>
